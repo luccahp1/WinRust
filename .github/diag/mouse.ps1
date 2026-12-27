@@ -80,7 +80,7 @@ public static class W {
 New-Item -ItemType Directory -Force C:\ProgramData\WinRust | Out-Null
 Set-Content C:\ProgramData\WinRust\style.txt dock -NoNewline
 Set-Content C:\ProgramData\WinRust\autohide.txt 1 -NoNewline
-foreach ($o in @{ 'hide-pill' = 1; 'hide-delay' = 500; 'fit-content' = 1; 'no-gear' = 1; 'no-power' = 1; 'no-taskview' = 1; 'island-rest' = 0 }.GetEnumerator()) {
+foreach ($o in @{ 'hide-pill' = 2; 'hide-delay' = 500; 'fit-content' = 1; 'no-gear' = 1; 'no-power' = 1; 'no-taskview' = 1; 'island-rest' = 0 }.GetEnumerator()) {
     Set-Content "$env:APPDATA\topbar-$($o.Key).txt" $o.Value -NoNewline
 }
 Start-Process notepad; Start-Process mspaint -ErrorAction SilentlyContinue; Start-Sleep 3
@@ -104,7 +104,7 @@ function Low($name) {
 $a = Low 'pill-rest'
 Check 'the dock is away and the pill is there' (-not $a.bar -and $a.pill)
 if ($a.pill) {
-    Check 'the pill is wide, low and in the middle of the bottom edge' (($a.pill.Rt - $a.pill.L) -ge 320 -and ($a.pill.B - $a.pill.T) -le 32 -and $a.pill.B -eq $sh -and [Math]::Abs($a.pill.L + $a.pill.Rt - $sw) -le 2)
+    Check 'the pill is a sliver in the middle of the bottom edge' (($a.pill.Rt - $a.pill.L) -le 90 -and ($a.pill.Rt - $a.pill.L) -ge 40 -and ($a.pill.B - $a.pill.T) -le 22 -and $a.pill.B -eq $sh -and [Math]::Abs($a.pill.L + $a.pill.Rt - $sw) -le 2)
     $pt = New-Object W+P; $pt.X = $sw / 2; $pt.Y = $sh - 15
     Check 'a click on it would reach the app below' ([W]::WindowFromPoint($pt) -ne [U]::FindWindowW('topbar_shelf', [NullString]::Value))
 }
@@ -124,6 +124,12 @@ Check 'the dock leaves and the pill is back' (-not $c.bar -and $c.pill)
 Start-Sleep 2
 $c = Low 'after-fidgeting'
 Check 'quick in and out leaves the pill, not both or none' (-not $c.bar -and $c.pill)
+# the other choice, live: the wide pill with the apps
+Add-Type 'using System;using System.Runtime.InteropServices;public static class M{[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern uint RegisterWindowMessageW(string s);[DllImport("user32.dll")]public static extern bool PostMessageW(IntPtr h,uint m,IntPtr w,IntPtr l);}'
+Set-Content "$env:APPDATA\topbar-hide-pill.txt" 1 -NoNewline
+[void][M]::PostMessageW([U]::FindWindowW('topbar', [NullString]::Value), [M]::RegisterWindowMessageW('WinRustReloadBarOpts'), [IntPtr]::Zero, [IntPtr]::Zero)
+Start-Sleep 3; $c = Low 'wide-pill'
+Check 'the wide pill comes with its setting' ($c.pill -and ($c.pill.Rt - $c.pill.L) -ge 320)
 # ---- the island as a line
 $h = [U]::FindWindowW('topbar_island', [NullString]::Value)
 $l = Look 'line'
