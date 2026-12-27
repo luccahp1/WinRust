@@ -56,6 +56,9 @@ pub(super) unsafe fn position_rows() -> Vec<Row> {
             crate::set_opt(Opt::HideDelay, if ms == 2000 { 0 } else { ms })
         }));
         rows.push(hide_slide_row());
+        if crate::dock() && !crate::mac_dock() {
+            rows.push(toggle(t!("Скрытый док оставляет полоску со значками и часами", "A hidden dock leaves a pill with the apps and the time", es: "El dock oculto deja una píldora con las apps y la hora", de: "Verstecktes Dock lässt eine Leiste mit Apps und Uhrzeit", fr: "Le dock masqué laisse une pastille avec les apps et l'heure"), crate::opt(Opt::HidePill) != 0, || flip(Opt::HidePill)));
+        }
     }
     rows.extend([
         head(t!("Размер и отступы", "Size & spacing", ar: "الحجم والتباعد", zh: "大小与间距", tw: "大小與間距", es: "Tamaño y espaciado", ja: "サイズと間隔", pt: "Tamanho e espaçamento", uk: "Розмір і відступи", fr: "Taille et espacement", de: "Größe und Abstand", tr: "Boyut ve aralık")),
