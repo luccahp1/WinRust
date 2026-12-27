@@ -35,6 +35,11 @@ pub(crate) fn on() -> bool {
     mac_dock() && i18n::style::glass_cfg().shelf && !vert() && !at_top()
 }
 
+/// A floating dock of another style that hides leaves a pill (the setting). On the main screen only.
+pub(crate) fn pill_on() -> bool {
+    opt(Opt::HidePill) != 0 && i18n::style::autohide() && dock() && !mac_dock()
+}
+
 /// How far out the notch is after `dt` ms more: it waits until the dock is all the way down (`p` 0), then comes out of
 /// the edge; a dock that stands up again sends it back at once: the two are not seen through each other.
 pub(crate) fn out(v: f32, p: f32, dt: f32, active: bool) -> f32 {
@@ -117,7 +122,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 /// time changed. Called on every step of the dock's way down or up, once a second, when another app comes to front,
 /// and by its own timer while it comes out.
 pub(crate) unsafe fn update() {
-    update_at(MAIN, crate::barmon::rect(), BAR_P.get(), on() && !FULLSCREEN.load(Relaxed));
+    update_at(MAIN, crate::barmon::rect(), BAR_P.get(), (on() || pill_on()) && !FULLSCREEN.load(Relaxed));
 }
 
 /// The notch `key` on the monitor `m`, whose dock stands `p` far (0: it is down). `active`: there may be one at all.
@@ -135,8 +140,9 @@ pub(crate) unsafe fn update_at(key: isize, m: [i32; 4], p: f32, active: bool) {
         };
         (s.v, s.hwnd)
     });
+    let pill = pill_on();
     if v <= 0.0 {
-        if !on() {
+        if !on() && !pill {
             gone(key);
         } else if !hwnd.is_null() {
             hide(key);
@@ -154,7 +160,9 @@ pub(crate) unsafe fn update_at(key: isize, m: [i32; 4], p: f32, active: bool) {
             return;
         }
         st(key, |s| s.hwnd = h);
-        liquid::aside(h, true); // the dock's glass does not see it
+        if !pill {
+            liquid::aside(h, true); // the dock's glass does not see it
+        }
         h
     } else {
         hwnd
@@ -177,6 +185,7 @@ pub(crate) unsafe fn update_at(key: isize, m: [i32; 4], p: f32, active: bool) {
     let mut hs = std::collections::hash_map::DefaultHasher::new();
     (apps.iter().map(|(i, f)| (*i as isize, *f)).collect::<Vec<_>>(), &words, SCALE.get().to_bits(), p_.accent, p_.text).hash(&mut hs);
     (g.liquid, g.tint, g.clarity, g.round, winrust_common::style::mac_light()).hash(&mut hs);
+    (pill, p_.bg, p_.line, i18n::style::bar_opacity()).hash(&mut hs);
     let still = hs.finish();
     if !second::hides().clock {
         time.hash(&mut hs); // a dock without a clock leaves a notch without the time
@@ -185,15 +194,19 @@ pub(crate) unsafe fn update_at(key: isize, m: [i32; 4], p: f32, active: bool) {
     let sig = hs.finish() | 1;
     // the glass looks behind itself again when more than the time changed, and now and then while it rests (not on its
     // way: the dock is still in the picture then)
-    let (fresh, look) = st(key, |s| (s.sig != sig, s.sig != 0 && looks_again(s.still != still, v >= 1.0 && p <= 0.0, t.saturating_sub(s.look), look_ms())));
+    let (fresh, look) = st(key, |s| (s.sig != sig, s.sig != 0 && looks_again(s.still != still, v >= 1.0 && p <= 0.0, t.saturating_sub(s.look), if pill { 0 } else { look_ms() })));
     let glass = st(key, |s| std::mem::take(&mut s.glass));
     if fresh || look || glass {
-        if look {
+        if look && !pill {
             liquid::refresh(hwnd);
         }
         // new glass alone (the same icons and words over it): the picture on screen goes over to the new one
         let old = st(key, |s| if !fresh && s.shown && !s.bits.is_null() { std::slice::from_raw_parts(s.bits, (s.w * s.h) as usize).to_vec() } else { Vec::new() });
-        render(key, m, hwnd, &apps, &words, p_.accent, p_.text);
+        if pill {
+            pill::render(key, &apps, &words, word_font(key));
+        } else {
+            render(key, m, hwnd, &apps, &words, p_.accent, p_.text);
+        }
         st(key, |s| {
             s.look = if look || s.sig == 0 { t } else { s.look }; // a new second over the same glass is not a look
             (s.sig, s.still, s.fade) = (sig, still, None);
@@ -233,10 +246,11 @@ pub(crate) unsafe fn update_at(key: isize, m: [i32; 4], p: f32, active: bool) {
     }
 }
 
+mod pill;
 mod render;
 mod state;
 
-use render::{render, running};
+use render::{render, running, word_font, word_widths};
 pub(crate) use state::{gone, release, retop};
 use state::{MAIN, fade_step, hide, key_of, st};
 #[cfg(test)]

@@ -35,7 +35,9 @@ thread_local! {
 pub(crate) unsafe fn cleanup_inactive_style() {
     liquid::sync_gpu();
     if !mac() {
-        shelf::release();
+        if !shelf::pill_on() {
+            shelf::release();
+        }
         mac::release_unused();
     }
 }

@@ -165,8 +165,8 @@ pub(crate) unsafe fn fs_update(hwnd: HWND) {
     // (1 ms is the settings' "immediately": 0 still means unset, the 2 s default; see the edge watch below)
     let imm = opt(Opt::HideDelay) == 1;
     let delay = if imm { 1 } else if mac_cov { 250 } else { hide_delay() };
-    // the 50 Hz look: the macOS dock always, and the bottom bar when set to hide immediately (top and side bars keep the slow tick)
-    if !vert() && !at_top() && (mac_dock() || imm) {
+    // the 50 Hz look: the macOS dock and a dock that leaves a pill always, and the bottom bar when set to hide immediately (top and side bars keep the slow tick)
+    if !vert() && !at_top() && (mac_dock() || imm || shelf::pill_on()) {
         let watch = !fs && hides;
         if watch && !EDGE.get().0 {
             EDGE_MS.set(EDGE_NEAR_MS);
