@@ -68,4 +68,62 @@ $again = Look 'open-again'
 Check 'it opens without the list next time' (($again.B - $again.T) -eq $oh)
 Check 'the bar is still running' (-not $p.HasExited)
 Stop-Process $p -Force
+
+# ---- the dock that hides into a pill
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class W {
+ public struct P { public int X, Y; }
+ [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(P p);
+}
+'@
+New-Item -ItemType Directory -Force C:\ProgramData\WinRust | Out-Null
+Set-Content C:\ProgramData\WinRust\style.txt dock -NoNewline
+Set-Content C:\ProgramData\WinRust\autohide.txt 1 -NoNewline
+foreach ($o in @{ 'hide-pill' = 1; 'hide-delay' = 500; 'fit-content' = 1; 'no-gear' = 1; 'no-power' = 1; 'no-taskview' = 1 }.GetEnumerator()) {
+    Set-Content "$env:APPDATA\topbar-$($o.Key).txt" $o.Value -NoNewline
+}
+Start-Process notepad; Start-Process mspaint -ErrorAction SilentlyContinue; Start-Sleep 3
+[void][U]::SetCursorPos(200, 200)
+$p = Start-Process target\release\topbar.exe -PassThru
+Start-Sleep 9
+$sh = [U]::GetSystemMetrics(1)
+function Wnd($class) {
+    $w = [U]::FindWindowW($class, [NullString]::Value)
+    if ($w -eq [IntPtr]::Zero -or -not [U]::IsWindowVisible($w)) { return $null }
+    $r = New-Object U+R; [void][U]::GetWindowRect($w, [ref]$r); $r
+}
+function Low($name) {
+    $script:n++; $bar = Wnd 'topbar'; $pill = Wnd 'topbar_shelf'
+    $t = { param($r) if ($r) { "$($r.L),$($r.T) $($r.Rt - $r.L)x$($r.B - $r.T)" } else { 'none' } }
+    Write-Host "$($script:n) $name`: bar=$(& $t $bar) pill=$(& $t $pill) screen=${sw}x$sh"
+    $b = New-Object Drawing.Bitmap 800, 120; $g = [Drawing.Graphics]::FromImage($b)
+    $g.CopyFromScreen([int]($sw / 2 - 400), $sh - 120, 0, 0, $b.Size); $b.Save("$PWD\shots\$($script:n)-$name.png")
+    @{ bar = $bar; pill = $pill }
+}
+$a = Low 'pill-rest'
+Check 'the dock is away and the pill is there' (-not $a.bar -and $a.pill)
+if ($a.pill) {
+    Check 'the pill is wide, low and in the middle of the bottom edge' (($a.pill.Rt - $a.pill.L) -ge 320 -and ($a.pill.B - $a.pill.T) -le 32 -and $a.pill.B -eq $sh -and [Math]::Abs($a.pill.L + $a.pill.Rt - $sw) -le 2)
+    $pt = New-Object W+P; $pt.X = $sw / 2; $pt.Y = $sh - 15
+    Check 'a click on it would reach the app below' ([W]::WindowFromPoint($pt) -ne [U]::FindWindowW('topbar_shelf', [NullString]::Value))
+}
+Glide ($sw / 2) ($sh - 60); Start-Sleep -Milliseconds 800
+$c = Low 'near'
+Check 'passing above it does not call the dock' (-not $c.bar)
+Glide ($sw / 2) ($sh - 15); Start-Sleep -Milliseconds 1200
+$c = Low 'pointed-at'
+Check 'pointing at the pill brings the dock, and the pill goes' ($c.bar -and -not $c.pill -and $c.bar.B -le $sh)
+Glide ($sw / 2 + 40) ($sh - 30); Start-Sleep -Milliseconds 1500
+$c = Low 'on-the-dock'
+Check 'the dock stays under the pointer' ([bool]$c.bar)
+Glide 300 300; Start-Sleep -Milliseconds 2000
+$c = Low 'left'
+Check 'the dock leaves and the pill is back' (-not $c.bar -and $c.pill)
+1..5 | ForEach-Object { Glide ($sw / 2) ($sh - 12); Start-Sleep -Milliseconds 250; Glide 300 300; Start-Sleep -Milliseconds 250 }
+Start-Sleep 2
+$c = Low 'after-fidgeting'
+Check 'quick in and out leaves the pill, not both or none' (-not $c.bar -and $c.pill)
+Check 'the bar is still running' (-not $p.HasExited)
+Stop-Process $p -Force
 if ($script:bad) { exit 1 }
