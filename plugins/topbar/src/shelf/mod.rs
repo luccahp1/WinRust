@@ -167,7 +167,8 @@ pub(crate) unsafe fn update_at(key: isize, m: [i32; 4], p: f32, active: bool) {
     } else {
         hwnd
     };
-    let apps = running();
+    let sliver = pill && pill::sliver();
+    let apps = if sliver { Vec::new() } else { running() };
     let (time, _) = clock_texts();
     let p_ = pal();
     let g = i18n::style::glass_cfg();
@@ -175,17 +176,17 @@ pub(crate) unsafe fn update_at(key: isize, m: [i32; 4], p: f32, active: bool) {
     let quiet = mix(p_.text, p_.dim, 0.45);
     let mut words: Vec<(String, u32)> = Vec::new();
     let lang = LANG_LABEL.with_borrow(|l| short_lang(l));
-    if !lang.is_empty() {
+    if !lang.is_empty() && !sliver {
         words.push((lang, quiet));
     }
     let (pct, ac) = BAT.get();
-    if pct >= 0 {
+    if pct >= 0 && !sliver {
         words.push((format!("{pct}%"), if pct <= 20 && !ac { rgb(255, 105, 97) } else { quiet }));
     }
     let mut hs = std::collections::hash_map::DefaultHasher::new();
     (apps.iter().map(|(i, f)| (*i as isize, *f)).collect::<Vec<_>>(), &words, SCALE.get().to_bits(), p_.accent, p_.text).hash(&mut hs);
     (g.liquid, g.tint, g.clarity, g.round, winrust_common::style::mac_light()).hash(&mut hs);
-    (pill, p_.bg, p_.line, i18n::style::bar_opacity()).hash(&mut hs);
+    (pill, sliver, p_.bg, p_.line, i18n::style::bar_opacity()).hash(&mut hs);
     let still = hs.finish();
     if !second::hides().clock {
         time.hash(&mut hs); // a dock without a clock leaves a notch without the time

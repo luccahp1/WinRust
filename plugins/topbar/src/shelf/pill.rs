@@ -1,12 +1,18 @@
 //! The pill a hidden floating dock leaves at the bottom of the screen (the setting): the notch's icons and words in
-//! the bar's own colours, wide enough to be found without looking for it. Oxid's glass notch is `render`.
+//! the bar's own colours, wide enough to be found without looking for it; or only a sliver with the time. Oxid's glass
+//! notch is `render`.
 use super::*;
 use crate::paint::frame_buffer;
 
-const H: i32 = 26;
+/// Logical px: the height, the air at both ends and the least width; with the apps, and as a sliver.
+const FULL: (i32, i32, i32) = (26, 16, 320);
+const SLIVER: (i32, i32, i32) = (16, 9, 48);
 const BELOW: i32 = 4; // between it and the screen's edge; the pointer there is on it all the same
-const PAD: i32 = 16;
-const MIN_W: i32 = 320;
+
+/// Only the time is left (the setting's second choice).
+pub(super) fn sliver() -> bool {
+    opt(Opt::HidePill) == 2
+}
 
 /// The width of the pill and where its words start: the icons keep to its left end, the words to its right one.
 fn place(pad: i32, icons: i32, between: i32, words: i32, min: i32) -> (i32, i32) {
@@ -19,12 +25,13 @@ pub(super) unsafe fn render(key: isize, apps: &[(HICON, bool)], words: &[(String
     if screen.is_null() {
         return;
     }
+    let (height, pad, min) = if sliver() { SLIVER } else { FULL };
     let widths = word_widths(screen, font, words);
     let tw = widths.iter().sum::<i32>() + (words.len() as i32 - 1).max(0) * sc(WORD_GAP);
     let n = apps.len() as i32;
     let icons = n * sc(ICON) + (n - 1).max(0) * sc(GAP);
-    let (w, words_x) = place(sc(PAD), icons, sc(PAD), tw, sc(MIN_W));
-    let (h, vis) = (sc(H + BELOW), sc(H));
+    let (w, words_x) = place(sc(pad), icons, if n > 0 { sc(pad) } else { 0 }, tw, sc(min));
+    let (h, vis) = (sc(height + BELOW), sc(height));
     let (dc, bits) = st(key, |s| frame_buffer(&s.outer, screen, w, h, true));
     ReleaseDC(null_mut(), screen);
     if bits.is_null() {
@@ -46,7 +53,7 @@ pub(super) unsafe fn render(key: isize, apps: &[(HICON, bool)], words: &[(String
     shape(sc(1).max(1), argb(p.bg));
     SetBkMode(dc, TRANSPARENT as i32);
     winrust_common::dwrite::begin_text_frame(dc, w, h);
-    let (mut x, top) = (sc(PAD), (vis - sc(ICON)) / 2 - sc(1));
+    let (mut x, top) = (sc(pad), (vis - sc(ICON)) / 2 - sc(1));
     for (ic, front) in apps {
         if !ic.is_null() {
             mac::draw_icon(dc, *ic, x as f32, top as f32, sc(ICON) as f32, 0.0);
@@ -86,5 +93,12 @@ mod tests {
         let (w, words) = place(16, 400, 16, 40, 320);
         assert_eq!((w, words), (488, 432));
         assert!(words >= 16 + 400 + 16); // the words stay clear of the last icon
+    }
+
+    #[test]
+    fn the_sliver_is_as_wide_as_the_time() {
+        let (h, pad, min) = SLIVER;
+        assert_eq!(place(pad, 0, 0, 46, min), (64, 9)); // the same air on both sides
+        assert!(h < FULL.0 && min < FULL.2);
     }
 }

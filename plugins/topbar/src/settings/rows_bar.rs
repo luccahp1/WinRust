@@ -57,7 +57,12 @@ pub(super) unsafe fn position_rows() -> Vec<Row> {
         }));
         rows.push(hide_slide_row());
         if crate::dock() && !crate::mac_dock() {
-            rows.push(toggle(t!("Скрытый док оставляет полоску со значками и часами", "A hidden dock leaves a pill with the apps and the time", es: "El dock oculto deja una píldora con las apps y la hora", de: "Verstecktes Dock lässt eine Leiste mit Apps und Uhrzeit", fr: "Le dock masqué laisse une pastille avec les apps et l'heure"), crate::opt(Opt::HidePill) != 0, || flip(Opt::HidePill)));
+            let left = [
+                (0u32, t!("Ничего", "Nothing", es: "Nada", de: "Nichts", fr: "Rien").to_string()),
+                (1, t!("Значки и часы", "The apps and the time", es: "Las apps y la hora", de: "Apps und Uhrzeit", fr: "Les apps et l'heure").to_string()),
+                (2, t!("Только часы", "Only the time", es: "Solo la hora", de: "Nur die Uhrzeit", fr: "Seulement l'heure").to_string()),
+            ];
+            rows.push(choice(t!("Что оставляет скрытый док", "What a hidden dock leaves", es: "Lo que deja el dock oculto", de: "Was ein verstecktes Dock zurücklässt", fr: "Ce que laisse le dock masqué"), &left, crate::opt(Opt::HidePill).min(2), |v| crate::set_opt(Opt::HidePill, v)));
         }
     }
     rows.extend([
