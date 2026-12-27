@@ -289,6 +289,14 @@ mod tests {
     }
 
     #[test]
+    fn pointing_at_the_line_opens_it() {
+        let line = sc(TOP_GAP as i32 + 1);
+        assert!(wakes(0, 0, true) && wakes(0, line, true) && wakes(sc(-40), line, true));
+        assert!(!wakes(0, sc(30), true) && !wakes(sc(80), 0, true) && !wakes(0, -1, true));
+        assert!(wakes(0, 0, false) && !wakes(0, line, false)); // nothing to point at: the edge
+    }
+
+    #[test]
     fn the_line_at_rest_is_tiny() {
         assert!(NUB.0 <= 40.0 && NUB.1 <= 4.0 && NUB_ALPHA <= 0.5);
     }
