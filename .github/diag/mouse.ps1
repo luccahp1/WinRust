@@ -80,7 +80,7 @@ public static class W {
 New-Item -ItemType Directory -Force C:\ProgramData\WinRust | Out-Null
 Set-Content C:\ProgramData\WinRust\style.txt dock -NoNewline
 Set-Content C:\ProgramData\WinRust\autohide.txt 1 -NoNewline
-foreach ($o in @{ 'hide-pill' = 1; 'hide-delay' = 500; 'fit-content' = 1; 'no-gear' = 1; 'no-power' = 1; 'no-taskview' = 1 }.GetEnumerator()) {
+foreach ($o in @{ 'hide-pill' = 1; 'hide-delay' = 500; 'fit-content' = 1; 'no-gear' = 1; 'no-power' = 1; 'no-taskview' = 1; 'island-rest' = 0 }.GetEnumerator()) {
     Set-Content "$env:APPDATA\topbar-$($o.Key).txt" $o.Value -NoNewline
 }
 Start-Process notepad; Start-Process mspaint -ErrorAction SilentlyContinue; Start-Sleep 3
@@ -124,6 +124,20 @@ Check 'the dock leaves and the pill is back' (-not $c.bar -and $c.pill)
 Start-Sleep 2
 $c = Low 'after-fidgeting'
 Check 'quick in and out leaves the pill, not both or none' (-not $c.bar -and $c.pill)
+# ---- the island as a line
+$h = [U]::FindWindowW('topbar_island', [NullString]::Value)
+$l = Look 'line'
+Check 'the island is a line at rest' (($l.B - $l.T) -le 6 -and ($l.Rt - $l.L) -le 40)
+Glide ($sw / 2 + 20) 40; Start-Sleep -Milliseconds 700; $l = Look 'below-the-line'
+Check 'below the line nothing opens' (($l.B - $l.T) -le 6)
+foreach ($at in @(0, 7), @(-40, 7), @(0, 0)) {
+    Glide ($sw / 2 + $at[0]) $at[1]; Start-Sleep -Milliseconds 1000; $l = Look "line-$($at -join '-')"
+    Check "the pointer at $($at -join ', ') opens it" (($l.B - $l.T) -gt 70)
+    Glide 300 400; Start-Sleep -Milliseconds 1300; $l = Rect
+    Check 'and it is a line again after' (($l.B - $l.T) -le 6)
+}
+Glide 300 5; Glide ($sw - 300) 5; Start-Sleep -Milliseconds 500; $l = Rect
+Check 'sweeping past it opens nothing' (($l.B - $l.T) -le 6)
 Check 'the bar is still running' (-not $p.HasExited)
 Stop-Process $p -Force
 if ($script:bad) { exit 1 }
