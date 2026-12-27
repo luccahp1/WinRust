@@ -1,0 +1,30 @@
+name: island
+on:
+  push:
+    branches: [diag/island-output-list]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: python -X utf8 scripts/check-adr-lines.py
+      - run: powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p topbar
+      - run: cargo build --release --locked -p topbar
+      - uses: actions/upload-artifact@v4
+        with: { name: topbar, path: target/release/topbar.exe }
+  mouse:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: git apply .github/diag/fake-outputs.patch
+      - run: cargo build --release --locked -p topbar
+      - run: powershell -ExecutionPolicy Bypass -File .github\diag\mouse.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
