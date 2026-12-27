@@ -130,6 +130,10 @@ Set-Content "$env:APPDATA\topbar-hide-pill.txt" 1 -NoNewline
 [void][M]::PostMessageW([U]::FindWindowW('topbar', [NullString]::Value), [M]::RegisterWindowMessageW('WinRustReloadBarOpts'), [IntPtr]::Zero, [IntPtr]::Zero)
 Start-Sleep 3; $c = Low 'wide-pill'
 Check 'the wide pill comes with its setting' ($c.pill -and ($c.pill.Rt - $c.pill.L) -ge 320)
+function Trail($what) { # the island's size and the pointer while it settles
+    $t = 1..10 | ForEach-Object { Start-Sleep -Milliseconds 250; $q = Rect; $c = [Windows.Forms.Cursor]::Position; "$($q.Rt - $q.L)x$($q.B - $q.T)@$($c.X),$($c.Y)" }
+    Write-Host "trail $what`: $($t -join ' ')"
+}
 # ---- the island as a line
 $h = [U]::FindWindowW('topbar_island', [NullString]::Value)
 $l = Look 'line'
@@ -139,10 +143,10 @@ Check 'below the line nothing opens' (($l.B - $l.T) -le 6)
 foreach ($at in @(0, 7), @(-40, 7), @(0, 0)) {
     Glide ($sw / 2 + $at[0]) $at[1]; Start-Sleep -Milliseconds 1000; $l = Look "line-$($at -join '-')"
     Check "the pointer at $($at -join ', ') opens it" (($l.B - $l.T) -gt 70)
-    Glide 300 400; Start-Sleep -Milliseconds 1300; $l = Rect
+    Glide 300 400; Trail 'left'; $l = Look 'after'
     Check 'and it is a line again after' (($l.B - $l.T) -le 6)
 }
-Glide 300 5; Glide ($sw - 300) 5; Start-Sleep -Milliseconds 500; $l = Rect
+Glide 300 5; Glide ($sw - 300) 5; Trail 'swept'; $l = Look 'swept'
 Check 'sweeping past it opens nothing' (($l.B - $l.T) -le 6)
 Check 'the bar is still running' (-not $p.HasExited)
 Stop-Process $p -Force
