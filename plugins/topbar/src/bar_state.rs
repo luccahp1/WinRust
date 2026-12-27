@@ -242,7 +242,7 @@ pub(crate) const OPTS: [(Opt, &str); 109] = [
     (Opt::CalNoReminders, "topbar-cal-no-reminders.txt"), // 1: hide Reminders section in Calendar flyout (#2709)
     (Opt::CalNoNotifs, "topbar-cal-no-notifs.txt"), // 1: hide Notifications section in Calendar flyout (#2709)
     (Opt::ShotAutoCopy, "topbar-shot-autocopy.txt"), // 1: auto-copy captures and show an edit notice
-    (Opt::HidePill, "topbar-hide-pill.txt"), // 1: a hidden floating dock leaves a pill with the running apps and the time
+    (Opt::HidePill, "topbar-hide-pill.txt"), // what a hidden floating dock leaves: 0 nothing, 1 a pill with the running apps and the time, 2 a sliver with the time
 ];
 thread_local! {
     pub(crate) static HOST: Cell<HWND> = const { Cell::new(null_mut()) };
