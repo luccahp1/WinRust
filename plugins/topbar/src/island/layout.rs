@@ -127,6 +127,13 @@ pub(super) fn stays_away(screen: Screen, key: bool) -> bool {
     }
 }
 
+/// Does the pointer, this far from the middle of the top edge, open the island at rest? With the line there it is the
+/// line and a little around it; with nothing there only the edge itself.
+pub(super) fn wakes(dx: i32, dy: i32, line: bool) -> bool {
+    let (w, h) = if line { (sc(48), sc((TOP_GAP + NUB.1) as i32 + 5)) } else { (sc(28), sc(3).max(2)) };
+    dx.abs() <= w && (0..h).contains(&dy)
+}
+
 /// Does the open island stay open? `over`: the pointer is on it; `quiet`: ms since the pointer last moved there, or
 /// since it left; `pinned`: a click asked to keep it. Nothing keeps it open for good.
 pub(super) fn stays_open(over: bool, quiet: u64, pinned: bool) -> bool {
