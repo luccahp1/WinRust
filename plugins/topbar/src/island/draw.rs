@@ -58,7 +58,8 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
     } else if !alert && !asking && lh > (COMPACT.1 + EXPANDED_IDLE.1) / 2.0 {
         // open
         let y = |v: i32| top_pad + sc(v);
-        let btns = buttons(w, h, m.is_some(), timer, DATE_W.get());
+        let body = outputs::body(h, m.is_some());
+        let btns = buttons(w, body, m.is_some(), timer, DATE_W.get());
         let muted = VOL.get().1;
         // what the button under the pointer does, in the place of the second line
         let label: Option<String> = match hot {
@@ -93,7 +94,7 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
                 SelectObject(dc, fonts.big);
                 text(dc, &time, RECT { left: sc(16), top: y(8), right: end, bottom: y(42) }, white, DT_LEFT);
                 // under them: the date and today's next reminder, the battery at the right
-                let cy = h - sc(19);
+                let cy = body - sc(19);
                 SelectObject(dc, fonts.small);
                 match label {
                     Some(l) => text(dc, &l, RECT { left: sc(17), top: cy - sc(10), right: w - sc(16), bottom: cy + sc(10) }, dim, DT_LEFT),
@@ -119,6 +120,7 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
                 }
             }
         }
+        outputs::draw(dc, w, h, body, hot, &fonts, card::Colors { bg, white, dim, accent });
         if has_controls(h) {
             for (r, b) in &btns {
                 let d = (r.bottom - r.top) as f32;

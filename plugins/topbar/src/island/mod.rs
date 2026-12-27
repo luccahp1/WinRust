@@ -3,7 +3,8 @@
 //! It grows by itself only to say that something changed, for a second or two and still click-through:
 //! the volume, the brightness, Caps Lock, Num Lock, Scroll Lock, the sound output, the charger, a new track, a reminder, a timer that ran out.
 //! It opens when the pointer rests on the top edge of the screen over it: the track with its position and
-//! previous / play-pause / next, or the time and date, and four buttons (mute, next sound output, screenshot, timer).
+//! previous / play-pause / next, or the time and date, and four buttons (mute, sound output, screenshot, timer).
+//! The pointer on the sound output unfolds the list of them under the buttons.
 //! A click keeps it open (a second click lets it go), a right click closes it. It hides while a fullscreen app runs:
 //! only the answer to a key (the volume, the brightness, a lock key) still shows there, and not even that over a game
 //! that owns the screen.
@@ -21,6 +22,7 @@ mod draw;
 mod feed;
 mod gfx;
 mod layout;
+mod outputs;
 mod screens;
 mod tick;
 mod wnd;
@@ -103,6 +105,7 @@ enum Btn {
     Next,
     Mute,
     Output,
+    Device(usize), // a row of the sound outputs
     Shot,
     Timer,
     Date, // the date under the clock: opens the month

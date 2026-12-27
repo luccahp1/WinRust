@@ -42,15 +42,6 @@ pub(super) unsafe fn set_through(h: HWND, on: bool) {
     }
 }
 
-/// The sound goes to the next output in the list (with two of them: to the other one).
-pub(super) fn next_output() {
-    let d = winrust_common::audio::devices(false);
-    if d.len() > 1 {
-        let cur = d.iter().position(|x| x.default).unwrap_or(0);
-        winrust_common::audio::set_default(&d[(cur + 1) % d.len()].id);
-    }
-}
-
 /// The button of the open island at this window point.
 pub(super) unsafe fn button_at(x: i32, y: i32) -> Option<(RECT, Btn)> {
     if let Some(found) = card::button_at(x, y) {
@@ -60,7 +51,9 @@ pub(super) unsafe fn button_at(x: i32, y: i32) -> Option<(RECT, Btn)> {
     if !has_controls(hh) {
         return None;
     }
-    buttons(w, hh, media().is_some(), timer, DATE_W.get()).into_iter().find(|(r, _)| hit(r, x, y))
+    let has_media = media().is_some();
+    let body = outputs::body(hh, has_media);
+    buttons(w, body, has_media, timer, DATE_W.get()).into_iter().chain(outputs::rows(w, body)).find(|(r, _)| hit(r, x, y))
 }
 
 pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -135,6 +128,7 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
                 (c, over.is_some() && !hover && !s.block, s.hover || s.pinned || asking)
             });
             set_through(h, !open);
+            outputs::follow(hot, open && !asking);
             if ST.with_borrow(|s| t.saturating_sub(s.last_watch) >= 80) {
                 ST.with_borrow_mut(|s| s.last_watch = t);
                 watch(t);
@@ -230,7 +224,8 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
                     toggle_mute();
                     ST.with_borrow_mut(|s| s.vol = None); // its own doing: nothing to announce
                 }
-                Some((_, Btn::Output)) => next_output(),
+                Some((_, Btn::Output)) => outputs::next(),
+                Some((_, Btn::Device(i))) => outputs::pick(i),
                 Some((_, Btn::Shot)) => {
                     // out of the picture first: the screen is copied as it is
                     ST.with_borrow_mut(|s| {

@@ -99,15 +99,19 @@ pub(in crate::fly) fn output_title() -> &'static str {
 }
 
 pub(in crate::fly) fn output_items(devices: &[winrust_common::audio::Dev]) -> Vec<MItem> {
+    output_labels(devices).into_iter().zip(devices).map(|(label, dev)| MItem::new(label).on(dev.default)).collect()
+}
+
+/// What each output is called in a list: its name, numbered when another one has the same.
+pub(crate) fn output_labels(devices: &[winrust_common::audio::Dev]) -> Vec<String> {
     devices.iter().enumerate().map(|(i, dev)| {
         // Prefix duplicates so the number survives truncation on a narrow menu.
         let same = |d: &&winrust_common::audio::Dev| d.name == dev.name;
-        let label = if devices.iter().filter(same).nth(1).is_some() {
+        if devices.iter().filter(same).nth(1).is_some() {
             format!("{}. {}", devices[..i].iter().filter(same).count() + 1, dev.name)
         } else {
             dev.name.clone()
-        };
-        MItem::new(label).on(dev.default)
+        }
     }).collect()
 }
 

@@ -114,7 +114,10 @@ pub(super) unsafe fn step(screen: Screen) -> bool {
             size = Size::Agent;
         }
         let wide = playing && !timer;
-        let (tw, th) = dims(size, wide, m.is_some());
+        let (tw, mut th) = dims(size, wide, m.is_some());
+        if size == Size::Expanded {
+            th += outputs::height();
+        }
         // real elapsed time: a late WM_TIMER must not slow the animation down (clamped after a rest)
         // Instant, not the tick count: that one only moves every 16 ms, and frames come closer than that
         let at = std::time::Instant::now();
