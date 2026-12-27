@@ -26,10 +26,10 @@ pub(super) unsafe fn running() -> Vec<(HICON, bool)> {
     })
 }
 
-/// Draws the notch into a bitmap of its own, kept in the state for update() to show.
-pub(super) unsafe fn render(key: isize, m: [i32; 4], hwnd: HWND, apps: &[(HICON, bool)], words: &[(String, u32)], accent: u32, ink: u32) {
+/// The font of the words, made again when the scale changes.
+pub(super) unsafe fn word_font(key: isize) -> HFONT {
     let scale = SCALE.get().to_bits();
-    let font = st(key, |s| {
+    st(key, |s| {
         if s.font.0.is_null() || s.font.1 != scale {
             if !s.font.0.is_null() {
                 DeleteObject(s.font.0);
@@ -37,13 +37,22 @@ pub(super) unsafe fn render(key: isize, m: [i32; 4], hwnd: HWND, apps: &[(HICON,
             s.font = (CreateFontW(-sc(12), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, wide(winrust_common::style::sans_face()).as_ptr()), scale);
         }
         s.font.0
-    });
+    })
+}
+
+/// Every digit as wide as a 0: the notch keeps its width, and so its glass, from one second to the next.
+pub(super) unsafe fn word_widths(dc: HDC, font: HFONT, words: &[(String, u32)]) -> Vec<i32> {
+    words.iter().map(|(w, _)| text_size(dc, font, &w.replace(|c: char| c.is_ascii_digit(), "0")).0).collect()
+}
+
+/// Draws the notch into a bitmap of its own, kept in the state for update() to show.
+pub(super) unsafe fn render(key: isize, m: [i32; 4], hwnd: HWND, apps: &[(HICON, bool)], words: &[(String, u32)], accent: u32, ink: u32) {
+    let font = word_font(key);
     let screen = GetDC(null_mut());
     if screen.is_null() {
         return;
     }
-    // every digit as wide as a 0: the notch keeps its width, and so its glass, from one second to the next
-    let widths: Vec<i32> = words.iter().map(|(w, _)| text_size(screen, font, &w.replace(|c: char| c.is_ascii_digit(), "0")).0).collect();
+    let widths = word_widths(screen, font, words);
     let tw = widths.iter().sum::<i32>() + (words.len() as i32 - 1).max(0) * sc(WORD_GAP);
     let n = apps.len() as i32;
     let icons = n * sc(ICON) + (n - 1).max(0) * sc(GAP);
