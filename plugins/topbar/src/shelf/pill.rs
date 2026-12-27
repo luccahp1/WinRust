@@ -71,7 +71,7 @@ pub(super) unsafe fn render(key: isize, apps: &[(HICON, bool)], words: &[(String
     let see = i18n::style::bar_opacity().max(40) as u32;
     for (p, &c) in px.iter_mut().zip(&mask) {
         let a = c as u32 * see / 100;
-        *p = a << 24 | ((*p >> 16 & 255) * a / 255) << 16 | ((*p >> 8 & 255) * a / 255) << 8 | (*p & 255) * a / 255;
+        *p = a << 24 | ((*p >> 16 & 255) * a / 255) << 16 | ((*p >> 8 & 255) * a / 255) << 8 | ((*p & 255) * a / 255);
     }
     st(key, |s| (s.dc, s.bits, s.w, s.h) = (dc, bits, w, h));
 }
