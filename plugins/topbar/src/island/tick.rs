@@ -138,6 +138,7 @@ pub(super) unsafe fn step(screen: Screen) -> bool {
             }
         } else {
             // with Windows' animation effects off it is there at its new size and opacity at once
+            s.dirty |= (s.w, s.h, s.alpha) != (tw, th, ta); // nothing moves then: drawn now, not at the line's next look
             (s.w, s.h, s.vw, s.vh) = (tw, th, 0.0, 0.0);
             s.alpha = ta;
         }
